@@ -749,7 +749,7 @@ local header = new("Frame", {
 lineStroke(new("Frame", { Size = UDim2.new(1, 0, 0, 1), Position = UDim2.new(0, 0, 1, 0), BackgroundTransparency = 1 }, header))
 
 local logoBadge = new("Frame", {
-    Size = UDim2.fromOffset(50, 50), Position = UDim2.new(0, 14, 0.5, -25),
+    Visible = false, Size = UDim2.fromOffset(50, 50), Position = UDim2.new(0, 14, 0.5, -25),
     BackgroundColor3 = Color3.fromRGB(12, 15, 22), BorderSizePixel = 0, ClipsDescendants = true,
 }, header)
 round(logoBadge, 10)
@@ -763,10 +763,10 @@ new("UIAspectRatioConstraint", {AspectRatio = 1, AspectType = Enum.AspectType.Fi
 local titleKey = ""
 local titleLabel = label({
     Text = "DAISHYN ZOOM", Font = FONT.bold, TextSize = 22, TextTruncate = Enum.TextTruncate.AtEnd,
-    Position = UDim2.new(0, 82, 0, 12), Size = UDim2.new(0, 175, 0, 23),
+    Position = UDim2.new(0, 16, 0.5, -12), Size = UDim2.new(1, -250, 0, 24),
 }, header)
 local headerSubtitle = label({
-    Text = "PERSONALIZAÇÃO  /  FERRAMENTAS", TextSize = 10, TextColor3 = THEME.sub,
+    Visible = false, Text = "", TextSize = 10, TextColor3 = THEME.sub,
     Position = UDim2.new(0, 82, 0, 38), Size = UDim2.new(0, 190, 0, 16),
 }, header)
 
@@ -826,8 +826,8 @@ local searchOpen = false
 searchButton.Activated:Connect(function()
     searchOpen = not searchOpen
     searchBox.Visible = searchOpen
-    logoBadge.Visible = not searchOpen; titleLabel.Visible = not searchOpen
-    headerSubtitle.Visible = not searchOpen; discordBtn.Visible = not searchOpen
+    titleLabel.Visible = not searchOpen
+    discordBtn.Visible = not searchOpen
     if searchOpen then searchBox:CaptureFocus() else searchBox.Text = ""; searchBox:ReleaseFocus() end
 end)
 
@@ -1030,6 +1030,10 @@ local function makeHotkey(row, id, defaultKey, fn, rightOffset, alwaysShown, onR
         if onResize then onResize(shown) end
     end
     local function setKey(name)
+        if id == "menu" and (not name or name == "") and openerMode == "Nenhum" then
+            UI.setOpener("Bolha")
+            UI.notify("Aviso", "Bolha restaurada para você reabrir o painel.")
+        end
         if capturing and capturing.owner == b then capturing = nil end
         b.key = nil
         if name and name ~= "" then
@@ -1211,18 +1215,18 @@ function UI.select(name)
             t.page.Position = UDim2.new(0, 0, 0, 0)
         end
         t.page.Visible = show
-        t.btn.BackgroundTransparency = on and 0 or 0.35
+        t.btn.BackgroundTransparency = on and 0 or 1
         t.btn.TextColor3 = on and THEME.text or THEME.sub
         if t.caption then t.caption.TextColor3 = on and THEME.text or THEME.sub end
         if t.iconParts then for _, part in ipairs(t.iconParts) do
             if part:IsA("UIStroke") then part.Color = on and THEME.text or THEME.sub
             else part.BackgroundColor3 = on and THEME.text or THEME.sub end
         end end
-        if t.border then t.border.Color = on and THEME.accent or THEME.line; t.border.Thickness = 1 end
+        if t.border then t.border.Transparency = 1 end
         if t.glow then t.glow.Visible = false end
-        if t.activeGradient then t.activeGradient.Enabled = on end
-        t.btn.BackgroundColor3 = on and THEME.accent:Lerp(THEME.card, 0.72) or THEME.btn
-        t.bar.Visible = false
+        if t.activeGradient then t.activeGradient.Enabled = false end
+        t.btn.BackgroundColor3 = on and THEME.btn or THEME.side
+        t.bar.Visible = on
       end)
       if not ok then warn("[Daishyn UI] Falha ao atualizar aba " .. tostring(n) .. ": " .. tostring(failure)) end
     end
@@ -1309,7 +1313,7 @@ function UI.tab(name, category, color)
     end
     local tabData = {page = page, holder = holder, columns = columns, groups = {}, idx = tabCount, gcount = 0}
     function tabData:reflow()
-        local wide = self.holder.AbsoluteSize.X >= 610
+        local wide = self.holder.AbsoluteSize.X >= 800
         if self.wide == wide and not self.needsReflow then return end
         self.wide, self.needsReflow = wide, false
         self.columns[1].Size = wide and UDim2.new(0.5, -4, 0, 0) or UDim2.new(1, 0, 0, 0)
@@ -1329,7 +1333,7 @@ function UI.tab(name, category, color)
     if section then
         tlabel({TextSize=10, Font=FONT.bold, TextColor3=THEME.sub,
             Size=UDim2.new(1,0,0,22), LayoutOrder=section[2],
-            Position=UDim2.new(), TextXAlignment=Enum.TextXAlignment.Center}, nav, section[1])
+            Position=UDim2.new(), TextXAlignment=Enum.TextXAlignment.Left}, nav, section[1])
     end
     local btn = new("TextButton", {
         Text = "", Font = FONT.reg, TextSize = 13, TextColor3 = THEME.sub,
@@ -1386,7 +1390,13 @@ function UI.tab(name, category, color)
     round(btn, 8)
     surface(btn, "btn")
     local tabBorder = lineStroke(btn)
-    tabBorder.Transparency = 0.25
+    tabBorder.Transparency = 1
+    btn.MouseEnter:Connect(function()
+        if currentTab ~= name then tween(btn, {BackgroundTransparency=0.45}, 0.12) end
+    end)
+    btn.MouseLeave:Connect(function()
+        if currentTab ~= name then tween(btn, {BackgroundTransparency=1}, 0.12) end
+    end)
     local activeGlow = new("Frame", {Name = "SelectedGlow", BackgroundTransparency = 1,
         Size = UDim2.new(1, 0, 1, 0), ZIndex = btn.ZIndex, Visible = false}, btn)
     round(activeGlow, 8)
@@ -1395,7 +1405,7 @@ function UI.tab(name, category, color)
     local activeGradient = new("UIGradient", {Rotation = 90, Enabled = false,
         Color = ColorSequence.new(rgb(210, 210, 216), rgb(130, 130, 136))}, btn)
     local bar = new("Frame", {
-        Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, -6, 0.5, -8),
+        Size = UDim2.new(0, 3, 0, 16), Position = UDim2.new(0, 2, 0.5, -8),
         BackgroundColor3 = color or THEME.accent, BorderSizePixel = 0, Visible = false,
     }, btn)
     round(bar, 2)
@@ -1457,7 +1467,6 @@ function G:_row(height, title, desc)
         ClipsDescendants = true, LayoutOrder = self.base + self.n,
     }, self.card)
     round(row, 8)
-    lineStroke(row).Transparency = 0.5
     skin(row, "field")
     pad(row, 10, 5, 10, 5)
     row.MouseEnter:Connect(function()
@@ -1483,7 +1492,8 @@ function UI.setDescriptionsVisible(value)
     for _, item in ipairs(UI.descriptionRows) do
         if item.row.Parent then
             item.description.Visible = UI.descriptionsVisible
-            item.row.Size = UDim2.new(item.width.Scale, item.width.Offset, 0, UI.descriptionsVisible and item.height or math.max(item.height - 16, 38))
+            item.row.Size = UDim2.new(item.width.Scale, item.width.Offset, 0, UI.descriptionsVisible and item.height or math.max(item.height - (item.compactBy or 16), 38))
+            if item.reposition then item.reposition(UI.descriptionsVisible) end
         end
     end
 end
@@ -1721,8 +1731,9 @@ function G:slider(o)
     tlabel({
         TextSize = 13, TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -62, 0, 18),
     }, row, o.Title)
+    local sliderDescription
     if o.Desc then
-        tlabel({
+        sliderDescription = tlabel({
             TextSize = 10, TextColor3 = THEME.sub, TextTruncate = Enum.TextTruncate.AtEnd,
             Position = UDim2.new(0, 0, 0, 18), Size = UDim2.new(1, 0, 0, 14),
         }, row, o.Desc)
@@ -1748,10 +1759,11 @@ function G:slider(o)
     }, row)
     round(track_, 3)
     track(track_)
+    local lowerLimit, upperLimit
     if showLimits then
-        label({Text=tostring(o.Min or 0), TextSize=10, TextColor3=THEME.sub,
+        lowerLimit = label({Text=tostring(o.Min or 0), TextSize=10, TextColor3=THEME.sub,
             Position=UDim2.new(0,0,0,innerH), Size=UDim2.fromOffset(40,14)}, row)
-        label({Text=tostring(o.Max or 100), TextSize=10, TextColor3=THEME.sub, TextXAlignment=Enum.TextXAlignment.Right,
+        upperLimit = label({Text=tostring(o.Max or 100), TextSize=10, TextColor3=THEME.sub, TextXAlignment=Enum.TextXAlignment.Right,
             Position=UDim2.new(1,-40,0,innerH), Size=UDim2.fromOffset(40,14)}, row)
     end
     local fill = new("Frame", {
@@ -1797,6 +1809,20 @@ function G:slider(o)
         Text = "", Position = UDim2.new(0, 0, 0, innerH - 26), Size = UDim2.new(1, 0, 0, 26),
         BackgroundTransparency = 1,
     }, row)
+    if sliderDescription then
+        local item = {row=row, description=sliderDescription, height=row.Size.Y.Offset, width=row.Size.X, compactBy=14}
+        item.reposition = function(visible)
+            local shift = visible and 0 or 14
+            track_.Position = UDim2.new(0,0,0,innerH-10-shift)
+            hit.Position = UDim2.new(0,0,0,innerH-26-shift)
+            if lowerLimit then lowerLimit.Position=UDim2.new(0,0,0,innerH-shift) end
+            if upperLimit then upperLimit.Position=UDim2.new(1,-40,0,innerH-shift) end
+        end
+        UI.descriptionRows[#UI.descriptionRows+1]=item
+        if not UI.descriptionsVisible then
+            sliderDescription.Visible=false; row.Size=UDim2.new(row.Size.X.Scale,row.Size.X.Offset,0,item.height-14); item.reposition(false)
+        end
+    end
     local dragging = false
     local function scroller()
         local p = row.Parent
@@ -2341,6 +2367,9 @@ function G:avatarPreview()
         LightColor = Color3.new(1, 1, 1), LightDirection = Vector3.new(-1, -1, -1),
         Active = true, LayoutOrder = self.base + self.n}, self.card)
     round(viewport, 8)
+    local previewStatus = label({Text="Selecione uma conta para visualizar o avatar.", TextWrapped=true,
+        TextColor3=THEME.sub, TextSize=13, TextXAlignment=Enum.TextXAlignment.Center,
+        Position=UDim2.fromOffset(12, 0), Size=UDim2.new(1,-24,1,0), ZIndex=2}, viewport)
     local world = new("WorldModel", {}, viewport)
     local camera = new("Camera", {FieldOfView = 35}, viewport)
     viewport.CurrentCamera = camera
@@ -2360,10 +2389,15 @@ function G:avatarPreview()
     end)
     STATE.connect(UIS.InputEnded, function(input) if isPress(input) then dragging = false end end)
     local obj = {}
+    function obj:SetStatus(message)
+        previewStatus.Text = message or ""
+        previewStatus.Visible = message ~= nil and message ~= ""
+    end
     function obj:Show(newModel)
         if model then model:Destroy() end
         model = newModel
-        if not model then return end
+        if not model then self:SetStatus("Avatar indisponível."); return end
+        self:SetStatus(nil)
         model.Parent = world
         local cf, size = model:GetBoundingBox()
         center = cf.Position
@@ -3661,11 +3695,31 @@ local function makeMasteryIcon(styleName, original, name)
     copy.Name = name
     copy.Visible = true
     copy.ZIndex = math.max(copy.ZIndex, styleName.ZIndex + 1)
-    copy.Parent = styleName
+    -- A estrela é irmã do texto: alguns estilos escondem ou recortam seus filhos.
+    copy.Parent = styleName.Parent
     local title = copy:FindFirstChild("Title")
     if title and title:IsA("GuiObject") then title.ZIndex = math.max(title.ZIndex, copy.ZIndex + 1) end
     return copy
 end
+local function placeMasteryIcon(icon, styleName)
+    local parent = styleName and styleName.Parent
+    if not parent or not parent:IsA("GuiObject") then return end
+    local area, box = parent.AbsoluteSize, styleName.AbsoluteSize
+    if area.X <= 0 or area.Y <= 0 or box.Y <= 0 then return end
+    local textWidth = styleName:IsA("TextLabel") and math.min(styleName.TextBounds.X, box.X) or box.X
+    if textWidth <= 0 then textWidth = box.X end
+    local left = styleName.AbsolutePosition.X - parent.AbsolutePosition.X
+    if styleName:IsA("TextLabel") then
+        if styleName.TextXAlignment == Enum.TextXAlignment.Center then left += (box.X-textWidth)*0.5
+        elseif styleName.TextXAlignment == Enum.TextXAlignment.Right then left += box.X-textWidth end
+    end
+    local size = math.max(12, math.min(box.Y * 0.9, area.Y * 0.65))
+    local top = styleName.AbsolutePosition.Y - parent.AbsolutePosition.Y + box.Y * 0.55
+    icon.AnchorPoint = Vector2.new(0, 0.5)
+    icon.Position = UDim2.fromScale((left + textWidth + 2) / area.X, top / area.Y)
+    icon.Size = UDim2.fromScale(size / area.X, size / area.Y)
+end
+
 local function colorMasteryIcon(icon, color)
     if icon:IsA("ImageLabel") or icon:IsA("ImageButton") then
         icon.ImageColor3 = color; icon.ImageTransparency = 0
@@ -3683,12 +3737,17 @@ local function protMastery(icon, styleName)
         return
     end
     if not copy or not copy.Parent then
-        copy = makeMasteryIcon(styleName, icon, "DaishynMasteryIcon")
+        local source = icon or path(RS, "Assets", "Misc", "Nametag", "Container", "StyleName", "LevelIcon")
+        if not source or not source:IsA("GuiObject") then return end
+        local ok, result = pcall(function() return source:Clone() end)
+        if not ok or not result then return end
+        copy = result
+        copy.Name = "DaishynMasteryIcon"
+        copy.Parent = styleName
         Prot.masteryClones[styleName] = copy
     end
-    protMasteryProperty(styleName, "ClipsDescendants", false)
     copy.Visible = true
-    colorMasteryIcon(copy, Prot.masteryColor)
+    if copy:IsA("ImageLabel") or copy:IsA("ImageButton") then copy.ImageColor3 = Prot.masteryColor end
     local title = copy:FindFirstChild("Title")
     if title and (title:IsA("TextLabel") or title:IsA("TextButton")) then title.Text = tostring(Prot.masteryLevel); title.Visible = true end
 end
@@ -5450,40 +5509,95 @@ do
         end
         return displayCount == 1 and displayMatch or nil
     end
+    local function playerForRow(row, original)
+        -- Prefere identificadores de jogador informados pela própria interface.
+        for _, field in ipairs({"UserId", "PlayerUserId", "PlayerId"}) do
+            local ok, value = pcall(row.GetAttribute, row, field)
+            local id = ok and tonumber(value) or nil
+            if id and id > 0 then local player=Players:GetPlayerByUserId(id); if player then return player end end
+        end
+        for _, child in ipairs(row:GetChildren()) do
+            if child:IsA("ObjectValue") and child.Value and child.Value:IsA("Player") then return child.Value end
+            if (child.Name == "UserId" or child.Name == "PlayerUserId") and (child:IsA("IntValue") or child:IsA("StringValue")) then
+                local id=tonumber(child.Value); if id then local player=Players:GetPlayerByUserId(id); if player then return player end end
+            end
+        end
+        local match = playerForText(original)
+        if match then return match end
+        -- A linha pode já conter o nome visual enviado pelo próprio Daishyn.
+        -- Só aceita uma correspondência única para não aplicar rank ao jogador errado.
+        local text = tostring(original or ""):gsub("<[^>]->", ""):gsub("^%s+", ""):gsub("%s+$", ""):lower()
+        local found, count = nil, 0
+        if Cfg.ProtectOn and Cfg.Name:lower() == text then found = LP; count = 1 end
+        if SyncJersey.enabled and SyncJersey.identities then
+            for id, identity in pairs(SyncJersey.identities) do
+                if type(identity.name) == "string" and identity.name ~= "" and identity.name:lower() == text then
+                    local player = Players:GetPlayerByUserId(id)
+                    if player then found = player; count += 1 end
+                end
+            end
+        end
+        return count == 1 and found or nil
+    end
     local rankImages = {["89698552363553"] = true}
     for _, rank in ipairs(RankedCard.ranks) do rankImages[tostring(rank[2])] = true end
     local function restoreNative(record)
         local native = record.native
         record.native = nil
         if not native then return end
-        if native.connection then native.connection:Disconnect() end
+        for _, connection in ipairs(native.connections) do connection:Disconnect() end
         pcall(function()
-            if native.object.Parent and native.object.Image == native.applied then native.object.Image = native.original end
+            if not native.object.Parent then return end
+            for field, entry in pairs(native.values) do
+                if native.object[field] == entry.applied then native.object[field] = entry.original end
+            end
         end)
     end
     local function findNative(row, record)
+        local explicit = row:FindFirstChild("Rank")
+        if explicit and (explicit:IsA("ImageLabel") or explicit:IsA("ImageButton")) then return explicit end
+        local nearby, closest
         for _, node in ipairs(row:GetDescendants()) do
-            if node ~= record.icon and (node:IsA("ImageLabel") or node:IsA("ImageButton")) then
+            if node ~= record.icon and (node:IsA("ImageLabel") or node:IsA("ImageButton")) and node.Image ~= "" then
                 local lower = node.Name:lower()
-                local asset = node.Image:match("rbxassetid://(%d+)")
+                local asset = node.Image:match("(%d+)")
                 if lower:find("rank", 1, true) or (asset and rankImages[asset]) then return node end
+                -- Algumas versões usam outro nome/asset: o ícone de rank fica à
+                -- esquerda do username e tem aproximadamente a altura da linha.
+                local width, height = node.AbsoluteSize.X, node.AbsoluteSize.Y
+                local rowWidth, rowHeight = row.AbsoluteSize.X, row.AbsoluteSize.Y
+                local x = node.AbsolutePosition.X - row.AbsolutePosition.X
+                local ux = record.user.AbsolutePosition.X - row.AbsolutePosition.X
+                if node.Visible and rowWidth > 0 and rowHeight > 0 and width > 0 and height > 0
+                    and width <= rowHeight * 1.5 and height <= rowHeight * 1.5
+                    and x >= -2 and x < rowWidth * 0.22 and x + width <= ux + 8 then
+                    if not closest or x < closest then nearby, closest = node, x end
+                end
             end
         end
-        return nil
+        return nearby
     end
     local function setNative(record, object, image)
         if record.native and record.native.object ~= object then restoreNative(record) end
         if not record.native then
-            local native = {object = object, original = object.Image, applied = nil, writing = false}
+            local native = {object=object, values={}, writing=false, connections={}}
             record.native = native
-            native.connection = object:GetPropertyChangedSignal("Image"):Connect(function()
-                if not native.writing and object.Image ~= native.applied then native.original = object.Image; schedule() end
-            end)
+            for _, field in ipairs({"Image", "Visible", "ImageColor3", "ImageTransparency"}) do
+                native.values[field] = {original=object[field]}
+                native.connections[#native.connections+1] = object:GetPropertyChangedSignal(field):Connect(function()
+                    local entry=native.values[field]
+                    if not native.writing and object[field] ~= entry.applied then entry.original=object[field]; schedule() end
+                end)
+            end
         end
         local native = record.native
-        if object.Image ~= image then
-            native.applied = image; native.writing = true; object.Image = image; native.writing = false
+        local wanted = {Image=image, Visible=true, ImageColor3=Color3.new(1,1,1), ImageTransparency=0}
+        native.writing = true
+        for field, value in pairs(wanted) do
+            native.values[field].applied = value
+            if object[field] ~= value then object[field] = value end
         end
+        native.writing = false
     end
     local function dispose(row)
         local record = records[row]
@@ -5522,7 +5636,7 @@ do
                         end
                         local protected = Prot.labels[user]
                         local original = protected and protected.original or record.original
-                        local player = playerForText(original)
+                        local player = playerForRow(row, original)
                         local isLocal = player == LP
                         local peer = player and player ~= LP and SyncJersey.enabled and SyncJersey.identities and SyncJersey.identities[player.UserId]
                         local desiredName = original
@@ -5655,13 +5769,14 @@ do
             local original = style:FindFirstChild("LevelIcon")
             if original and original:IsA("GuiObject") then change(id, original, "Visible", false) end
             local clone = masteryClones[id]
-            if not clone or clone.Parent ~= style then
+            if not clone or clone.Parent ~= style.Parent then
                 if clone then clone:Destroy() end
                 clone = makeMasteryIcon(style, original, "DaishynSyncMastery")
                 masteryClones[id] = clone
             end
             if clone then
-                change(id, style, "ClipsDescendants", false)
+                if style.Parent and style.Parent:IsA("GuiObject") then change(id, style.Parent, "ClipsDescendants", false) end
+                placeMasteryIcon(clone, style)
                 clone.Visible = true
                 colorMasteryIcon(clone, Color3.fromRGB(unpack(data.mastery.color)))
                 local title = clone:FindFirstChild("Title")
@@ -8391,6 +8506,13 @@ do
     end
     group:input({Title = "Usuário ou ID", Id = "skin_copy_query", Value = "", Placeholder = "@usuario ou ID",
         Callback = function(value) query = tostring(value or "") end})
+    local function requestPreview(value)
+        if group._skinPreview then group._skinPreview:SetStatus("Carregando avatar...") end
+        task.spawn(SkinCopy.preview, value, group._skinPreview, function(ok, message)
+            if not ok and group._skinPreview then group._skinPreview:SetStatus("Avatar indisponível. Tente novamente.") end
+            report(ok, message)
+        end)
+    end
     local names = {}
     local function onlineNames()
         local out = {}; for _, player in ipairs(Players:GetPlayers()) do if player ~= LP then out[#out + 1] = player.Name end end
@@ -8398,10 +8520,10 @@ do
     end
     names = onlineNames()
     group:dropdown({Title = "Jogadores no servidor", NoConfig = true, Options = names, Value = "Selecionar...", Refresh = onlineNames,
-        Callback = function(value) query = value; task.spawn(SkinCopy.preview, query, group._skinPreview, report) end})
+        Callback = function(value) query = value; requestPreview(query) end})
     group._skinPreview = group:avatarPreview()
     group:button({Title = "Buscar avatar", Desc = "Carrega a prévia 3D; arraste para girar.",
-        Callback = function() task.spawn(SkinCopy.preview, query, group._skinPreview, report) end})
+        Callback = function() requestPreview(query) end})
     group:button({Title = "Aplicar avatar", Desc = "Troca roupas, acessórios, rosto e cores localmente.",
         Callback = function() SkinCopy.configToken = (SkinCopy.configToken or 0) + 1; task.spawn(SkinCopy.apply, SkinCopy.previewId, true, report) end})
     group:button({Title = "Desfazer", Desc = "Volta à aparência anterior.",
@@ -8678,6 +8800,15 @@ local function needSelected()
     if not selectedCfg then notify("Config", "Escolha uma config na lista.") return false end
     return true
 end
+local profileConfirmation
+local function confirmProfile(action, name)
+    if profileConfirmation and profileConfirmation.action == action and profileConfirmation.name == name and os.clock() <= profileConfirmation.untilTime then
+        profileConfirmation = nil; return true
+    end
+    profileConfirmation = {action=action, name=name, untilTime=os.clock()+15}
+    notify("Config", "Clique novamente para confirmar: " .. name)
+    return false
+end
 -- Somente opções visuais explicitamente permitidas são compartilhadas.
 local shareAllowed = {}
 for _, id in ipairs({"hb_color","esp_color","esp_outline","lines_color","lines_width","lines_dist","lines_move_color","lines_move_width","lines_move_dist",
@@ -8802,7 +8933,7 @@ gCfg:button({
 gCfg:button({
     Title = "Sobrescrever", Desc = "Atualiza a escolhida com as opções atuais.",
     Callback = function()
-        if needSelected() and saveConfig(selectedCfg) then
+        if needSelected() and confirmProfile("overwrite", selectedCfg) and saveConfig(selectedCfg) then
             notify("Config", UI.trf("Atualizada: %s", selectedCfg))
         end
     end,
@@ -8828,6 +8959,7 @@ gCfg:button({
     Callback = function()
         if not needSelected() then return end
         local name = selectedCfg
+        if not confirmProfile("delete", name) then return end
         local ok = delfile and pcall(delfile, cfgPath(name))
         if ok then
             if readAutoload() == name then writeAutoload("") end
